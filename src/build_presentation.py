@@ -48,7 +48,7 @@ def add_header(slide, title_text, slide_num):
     nb = slide.shapes.add_textbox(Inches(12.2), Inches(7.05), Inches(0.8), Inches(0.35))
     ntf = nb.text_frame
     np = ntf.paragraphs[0]
-    np.text = f"{slide_num} / 13"
+    np.text = f"{slide_num} / 14"
     np.alignment = PP_ALIGN.RIGHT
     np.font.name = "Calibri"
     np.font.size = Pt(12)
@@ -173,22 +173,24 @@ pm3.font.color.rgb = ACCENT
 s2 = prs.slides.add_slide(blank_layout)
 add_header(s2, "Актуальность и проблематика исследования", 2)
 
-add_card(s2, 0.6, 1.35, 5.9, 2.55, "Ограничения классического Elo на FACEIT", [
+add_card(s2, 0.6, 1.35, 6.2, 2.55, "Ограничения классического Elo на FACEIT", [
     "• Оперирует только одномерным средним рейтингом команды.",
-    "• Игнорирует дисперсию навыков внутри состава (керри vs слабое звено).",
+    "• Игнорирует дисперсию навыков (керри vs слабое звено).",
     "• Не учитывает текущую форму (лузстрики, тильт, Rating Swing).",
     "• Полностью абстрагирован от пула карт (Map Pool Bias)."
 ], ACCENT)
 
-add_card(s2, 6.8, 1.35, 5.9, 2.55, "Аномалии соревновательной среды", [
-    "• Смурф-аккаунты: высокий скилл (K/D > 1.35) при заниженном ELO.",
-    "• Руинеры и тильтующие игроки: резкий спад при длинных лузстриках.",
-    "• Результат: до 25–30% «ложно сбалансированных» матчей, где исход предрешён до старта."
+add_card(s2, 0.6, 4.1, 6.2, 2.6, "Проблема смурфов и аномалий", [
+    "• По статистике банов FACEIT, на 4–8 уровнях встречается 13–14 смурфов на 1000 игроков (каждый ~8-й матч).",
+    "• Смурфы и тильтеры ломают баланс: до 25–30% матчей оказываются предрешёнными до старта."
 ], NAVY)
 
-add_card(s2, 0.6, 4.15, 12.1, 2.55, "Практическая необходимость решения", [
-    "• Игрокам требуется объективный инструмент оценки шансов на этапе выбора карт (veto phase) для снижения потерь рейтинга и своевременного доджа токсичных лобби.",
-    "• Существующие решения либо закрыты, либо не интегрируются с живым API FACEIT и не выявляют скрытых смурфов и тильтеров в реальном времени."
+smurf_chart = r"C:\Users\mrspa\.gemini\antigravity\brain\541bf3e5-a8b0-4dee-a9d5-e2169e911f1b\.user_uploaded\media_1796581010066_41771e5d.jpg"
+if os.path.exists(smurf_chart):
+    s2.shapes.add_picture(smurf_chart, Inches(7.05), Inches(1.45), width=Inches(5.7))
+
+add_card(s2, 7.05, 4.85, 5.7, 1.85, "Цель решения", [
+    "• Дать игроку объективный ML-прогноз на этапе выбора карт и автоматически выявлять смурфов и тильтеров в реальном времени."
 ], GREEN)
 
 # =========================================================================
@@ -428,10 +430,10 @@ add_card(s11, 0.6, 1.35, 3.85, 5.3, "1. Веб-сервис (Streamlit)", [
     "• Вывод вероятности победы команд, перевеса по ELO/K/D и рекомендаций по бану карт."
 ], NAVY)
 
-add_card(s11, 4.75, 1.35, 3.85, 5.3, "2. Threat Intelligence", [
+add_card(s11, 4.75, 1.35, 3.85, 5.3, "2. Оценка составов", [
     "• Smurf Detector: выявление аккаунтов <150 игр с K/D > 1.35, HS > 55%, WR > 65% и динамический штраф ELO.",
-    "• Ruiner/Tilt Detector: поиск игроков на лузстрике ≥ 4 с падением Rating Swing < -1.5%.",
-    "• Матрица доджа (Dodge Advisor) при P(Win) < 38%."
+    "• Минималистичный HUD: убраны лишние ярлыки («софтер», «грифер») и плашки доджа.",
+    "• Цветовая индикация: высокий шанс победы — зелёный, низкий — серый."
 ], ACCENT)
 
 add_card(s11, 8.9, 1.35, 3.85, 5.3, "3. Chrome Extension (MV3)", [
@@ -441,10 +443,38 @@ add_card(s11, 8.9, 1.35, 3.85, 5.3, "3. Chrome Extension (MV3)", [
 ], GREEN)
 
 # =========================================================================
-# СЛАЙД 12: СЛОЖНОСТИ, ОГРАНИЧЕНИЯ И ПЛАНЫ РАЗВИТИЯ (ROADMAP)
+# СЛАЙД 12: ДЕМОНСТРАЦИЯ РАБОТЫ РАСШИРЕНИЯ (LIVE DEMO)
+# =========================================================================
+s11_demo = prs.slides.add_slide(blank_layout)
+add_header(s11_demo, "Демонстрация работы расширения в реальном лобби FACEIT", 12)
+
+# Левая зона — плейсхолдер для видео из OBS
+vid_box = s11_demo.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.6), Inches(1.35), Inches(7.7), Inches(5.3))
+vid_box.fill.solid()
+vid_box.fill.fore_color.rgb = RGBColor(235, 239, 245)
+vid_box.line.color.rgb = NAVY
+vid_box.line.width = Pt(1.5)
+vtf = vid_box.text_frame
+vtf.word_wrap = True
+vp = vtf.paragraphs[0]
+vp.text = "\n\n\n[ Место для видеозаписи из OBS / скриншота лобби ]\n\nВставьте сюда 15-секундное видео (Вставка -> Видео -> Видео на этом компьютере),\nдемонстрирующее работу HUD-виджета при поиске матча."
+vp.alignment = PP_ALIGN.CENTER
+vp.font.name = "Calibri"
+vp.font.size = Pt(16)
+vp.font.color.rgb = GRAY_TEXT
+
+add_card(s11_demo, 8.55, 1.35, 4.2, 5.3, "Как работает в бою", [
+    "1. Игрок нажимает «Играть» и попадает в комнату матча FACEIT.",
+    "2. Расширение (Manifest V3) перехватывает ID матча и составы команд.",
+    "3. За 1.5 сек загружаются 10 профилей, модель CatBoost оценивает шансы (0.42 мс).",
+    "4. Поверх страницы выводится чистый HUD: зелёный цвет при высоком шансе победы, серый — при низком."
+], ACCENT)
+
+# =========================================================================
+# СЛАЙД 13: СЛОЖНОСТИ, ОГРАНИЧЕНИЯ И ПЛАНЫ РАЗВИТИЯ (ROADMAP)
 # =========================================================================
 s11_5 = prs.slides.add_slide(blank_layout)
-add_header(s11_5, "Сложности, ограничения и планы развития (Roadmap)", 12)
+add_header(s11_5, "Сложности, ограничения и планы развития (Roadmap)", 13)
 
 add_card(s11_5, 0.6, 1.35, 5.9, 5.3, "Текущие ограничения системы", [
     "• Лимиты FACEIT Data API v4 (Rate Limit 10 req/sec) — решено через Redis-кэш (TTL 300с) и Exponential Backoff.",
@@ -459,17 +489,31 @@ add_card(s11_5, 6.8, 1.35, 5.9, 5.3, "Планы развития (Roadmap)", [
 ], GREEN)
 
 # =========================================================================
-# СЛАЙД 13: ЗАКЛЮЧЕНИЕ
+# СЛАЙД 14: ЗАКЛЮЧЕНИЕ И QR-КОД НА GITHUB
 # =========================================================================
 s12 = prs.slides.add_slide(blank_layout)
-add_header(s12, "Заключение и основные результаты", 13)
+add_header(s12, "Заключение и основные результаты", 14)
 
-add_card(s12, 0.6, 1.35, 12.1, 3.6, "Итоги курсового проекта", [
+add_card(s12, 0.6, 1.35, 9.2, 3.6, "Итоги курсового проекта", [
     "1. Доказана ограниченность одномерного рейтинга Elo; разработано 26-мерное пространство командных дифференциалов.",
     "2. Обучена модель CatBoost Classifier (ROC-AUC 0.7485 на 25 тыс. матчей; 0.7612 на 1 000 000 матчей за 42.8 сек на GPU).",
     "3. Выявлено, что более 58% предсказательной силы обеспечивают огневая мощь (ADR, K/D), пул карт и текущая форма.",
     "4. Разработан и внедрён готовый программный комплекс: веб-сервис Streamlit, модуль Threat Intelligence и расширение Chrome."
 ], NAVY)
+
+qr_path = "faceit_ml_project/latex/figures/github_qr.png"
+if os.path.exists(qr_path):
+    s12.shapes.add_picture(qr_path, Inches(10.1), Inches(1.45), width=Inches(2.5))
+
+qrl = s12.shapes.add_textbox(Inches(9.9), Inches(4.05), Inches(2.9), Inches(0.8))
+qtf = qrl.text_frame
+qtf.word_wrap = True
+qp = qtf.paragraphs[0]
+qp.text = "Код и расширение на GitHub:\ngithub.com/OXOTAHAAPTEMACOBA2210/\ncs2-predictor"
+qp.alignment = PP_ALIGN.CENTER
+qp.font.name = "Calibri"
+qp.font.size = Pt(11.5)
+qp.font.color.rgb = DARK_TEXT
 
 end_box = s12.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.6), Inches(5.2), Inches(12.1), Inches(1.5))
 end_box.fill.solid()
@@ -492,6 +536,6 @@ ep2.font.name = "Calibri"
 ep2.font.size = Pt(18)
 ep2.font.color.rgb = ACCENT
 
-out_pptx = "КУРСОВАЯ_ПРЕЗЕНТАЦИЯ_КУЗЬМЕНКО_CS2_FACEIT_v2.pptx"
+out_pptx = "КУРСОВАЯ_ПРЕЗЕНТАЦИЯ_КУЗЬМЕНКО_CS2_FACEIT_v5.pptx"
 prs.save(out_pptx)
 print("Presentation saved successfully:", out_pptx)

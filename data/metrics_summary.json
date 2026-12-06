@@ -1,26 +1,26 @@
 {
   "Логистическая регрессия": {
-    "Accuracy": 0.646,
-    "Precision": 0.6471,
-    "Recall": 0.6548,
-    "F1-Score": 0.6509,
-    "ROC-AUC": 0.7087,
-    "Log-Loss": 0.6238
+    "Accuracy": 0.6457,
+    "Precision": 0.647,
+    "Recall": 0.6534,
+    "F1-Score": 0.6502,
+    "ROC-AUC": 0.7071,
+    "Log-Loss": 0.6249
   },
   "Случайный лес (Random Forest)": {
-    "Accuracy": 0.6447,
-    "Precision": 0.6444,
-    "Recall": 0.6581,
-    "F1-Score": 0.6512,
-    "ROC-AUC": 0.701,
-    "Log-Loss": 0.6303
+    "Accuracy": 0.646,
+    "Precision": 0.6448,
+    "Recall": 0.6627,
+    "F1-Score": 0.6536,
+    "ROC-AUC": 0.699,
+    "Log-Loss": 0.6324
   },
   "CatBoost Classifier": {
-    "Accuracy": 0.6473,
-    "Precision": 0.6472,
-    "Recall": 0.6601,
-    "F1-Score": 0.6536,
-    "ROC-AUC": 0.7039,
-    "Log-Loss": 0.629
+    "Accuracy": 0.644,
+    "Precision": 0.6421,
+    "Recall": 0.6634,
+    "F1-Score": 0.6526,
+    "ROC-AUC": 0.6998,
+    "Log-Loss": 0.6314
   }
 }
