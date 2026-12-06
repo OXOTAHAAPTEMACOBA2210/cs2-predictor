@@ -15,8 +15,8 @@ import os
 np.random.seed(42)
 
 def generate_faceit_dataset(n_matches=15000):
-    maps = ['de_mirage', 'de_inferno', 'de_nuke', 'de_dust2', 'de_anubis', 'de_ancient', 'de_vertigo']
-    map_probabilities = [0.32, 0.20, 0.14, 0.12, 0.10, 0.07, 0.05]
+    maps = ['de_mirage', 'de_inferno', 'de_cache', 'de_nuke', 'de_dust2', 'de_anubis', 'de_ancient', 'de_vertigo', 'de_train', 'de_overpass']
+    map_probabilities = [0.24, 0.18, 0.12, 0.10, 0.10, 0.08, 0.06, 0.04, 0.04, 0.04]
     
     selected_maps = np.random.choice(maps, size=n_matches, p=map_probabilities)
     

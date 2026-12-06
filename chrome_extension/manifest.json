@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Faceit CS2 Predictor",
-  "version": "1.4.3",
+  "version": "2.1.0",
   "description": "ML-прогноз победы, статы 10 игроков, флаги смурфов, вето-помощник и сводка для Discord в комнате FACEIT.",
   "permissions": [
     "storage"

@@ -70,10 +70,10 @@
     },
     clearFailed() {
       const drop = [...memCache.keys()]
-        .filter((k) => k.startsWith('fai_p_'))
+        .filter((k) => k.startsWith('fai_p3_') || k.startsWith('fai_p_'))
         .filter((k) => {
           const v = memCache.get(k);
-          return !v || !v.d || v.d.unknown;
+          return !v || !v.d || v.d.unknown || k.startsWith('fai_p_');
         });
       drop.forEach((k) => memCache.delete(k));
       if (drop.length) { try { chrome.storage.local.remove(drop); } catch (e) {} }
@@ -85,7 +85,7 @@
     return m ? m[1] : null;
   }
 
-  async function api(path, tries = 5) {
+  async function api(path, tries = 3) {
     let last;
     for (let i = 0; i < tries; i++) {
       try {
@@ -95,11 +95,12 @@
         });
         if (r.ok) return r.json();
         last = new Error('HTTP ' + r.status);
-        if (r.status !== 403 && r.status !== 429 && r.status < 500) throw last;
+        if (r.status !== 429 && r.status < 500) throw last;
       } catch (e) {
         last = e;
+        if (String(e.message || '').startsWith('HTTP 4') && !String(e.message).includes('429')) throw e;
       }
-      await sleep([800, 1600, 3200, 5000, 8000][i] || 8000);
+      await sleep([300, 700, 1500][i] || 1500);
     }
     throw last || new Error('request failed');
   }
@@ -122,7 +123,7 @@
     if (histMemo.has(id)) return histMemo.get(id);
 
     const task = (async () => {
-      const raw = await api(`/stats/v1/stats/time/users/${id}/games/cs2?size=50&page=0`, 3);
+      const raw = await api(`/stats/v1/stats/time/users/${id}/games/cs2?size=20&page=0`, 3);
       const arr = (Array.isArray(raw) ? raw : []).map((m) => ({
         id: m.matchId,
         elo: Number(m.elo) || 0,
@@ -195,7 +196,7 @@
             if (e > 0) { sum += e; n += 1; }
           }
         } catch (e) {}
-        await sleep(250);
+        await sleep(180);
       }
       if (n >= 5) {
         out.elo = Math.round(sum / n);
@@ -215,9 +216,9 @@
   }
 
   async function playerInfo(p) {
-    const key = 'fai_p_' + p.id;
+    const key = 'fai_p3_' + p.id;
     const cached = cache.get(key);
-    if (cached) {
+    if (cached && cached.mapAgg) {
       const fresh = { ...cached, id: p.id, nickname: p.nickname, party: p.partyId };
       if (p.elo != null && Number(p.elo) > 0) {
         fresh.elo = Number(p.elo);
@@ -258,7 +259,7 @@
         if (cs2.faceit_elo) out.elo = Number(cs2.faceit_elo);
         if (cs2.skill_level) out.level = cs2.skill_level;
       } catch (e) {}
-      await sleep(150);
+      await sleep(30);
     }
 
     try {
@@ -272,6 +273,29 @@
         out.wr = lt.k6 ? parseFloat(lt.k6) : null;
         out.matches = lt.m1 ? parseInt(lt.m1, 10) : null;
         out.streak = calcStreak(lt.s0);
+      }
+      if (Array.isArray(s.segments)) {
+        const mapSeg = {};
+        for (const seg of s.segments) {
+          const sid = seg._id || {};
+          if (sid.segmentId === 'csgo_map' && sid.gameMode === '5v5' && seg.segments && typeof seg.segments === 'object') {
+            for (const [mName, statsObj] of Object.entries(seg.segments)) {
+              if (!mName.startsWith('de_') || !statsObj) continue;
+              const mMatches = parseInt(statsObj.m1 || '0', 10);
+              const mWins = parseInt(statsObj.m2 || '0', 10);
+              const mAdr = parseFloat(statsObj.k17 || '0') || 0;
+              if (mMatches > 0) {
+                mapSeg[mName] = {
+                  w: mWins,
+                  l: Math.max(0, mMatches - mWins),
+                  adrSum: mAdr * mMatches,
+                  adrN: mAdr > 0 ? mMatches : 0,
+                };
+              }
+            }
+          }
+        }
+        out.mapAgg = mapSeg;
       }
     } catch (e) {}
 
@@ -508,7 +532,7 @@
   function summaryVeto(veto) {
     if (!veto) return ['', 'ВЕТО · ещё считается…'];
     const { rows, bans, pick, backup, t1, t2 } = veto;
-    const lines = ['', 'ВЕТО · последние 50 матчей'];
+    const lines = ['', 'ВЕТО · статистика 5v5 по картам'];
     lines.push(`Баним: ${bans.map((r) => mapLabel(r.map)).join(' · ') || '—'}`);
     lines.push(`Играть: ${pick ? mapLabel(pick.map) : '—'}${backup && !bans.includes(backup)
       ? ` (запасная: ${mapLabel(backup.map)})` : ''}`);
@@ -590,7 +614,7 @@
     const cls = prob >= PLAY_P ? 'play' : prob >= WEAK_P ? 'neutral' : 'weak';
     const label = prob >= PLAY_P ? 'ИГРАТЬ' : prob >= WEAK_P ? 'НЕЙТРАЛЬНО' : 'БЕЗ СИГНАЛА';
     const mapCap = map.replace('de_', '').replace(/^./, (c) => c.toUpperCase());
-    const mapWarn = MAPS.includes(map) || map === 'de_ancient'
+    const mapWarn = MAPS.includes(map) || ['de_ancient', 'de_cache', 'de_train', 'de_overpass'].includes(map)
       ? '' : ' <span class="fai-tag smurf">нет в обучении</span>';
     const hint = inLobby ? '' : '<div class="fai-warn">Тебя нет в этом лобби — показана команда 1</div>';
 
@@ -742,7 +766,7 @@
     wrap.innerHTML = `
       <div class="fai-veto-head">
         <span>ВЕТО · КАРТЫ</span>
-        <span class="fai-avg">последние 50 матчей</span>
+        <span class="fai-avg">статистика 5v5 по картам</span>
       </div>
       ${rec}
       <table class="fai-table fai-veto-table">
@@ -757,19 +781,8 @@
       if (token !== runSeq || !hud) return false;
       const p = infos[i];
       if (p.mapAgg == null) {
-        if (p.newPlayer) {
-          p.mapAgg = {};
-        } else {
-          try {
-            p.mapAgg = mapAgg(await getHistory(p.id));
-          } catch (e) {
-            p.mapAgg = null;
-          }
-        }
+        p.mapAgg = {};
       }
-      if (token !== runSeq || !hud) return false;
-      setProgress(i + 1, infos.length, 'Считаю карты');
-      await sleep(320);
     }
     return true;
   }
@@ -818,14 +831,18 @@
         ...roster2.map((p) => ({ p, team: 2 })),
       ];
       const infos = [];
-      for (const item of all) {
-        const info = await playerInfo(item.p);
-        infos.push({ ...info, team: item.team });
+      const batch1 = all.slice(0, 5);
+      const batch2 = all.slice(5);
+      const res1 = await Promise.all(batch1.map((item) => playerInfo(item.p).then((info) => ({ ...info, team: item.team }))));
+      infos.push(...res1);
+      setProgress(infos.length, all.length);
+      if (batch2.length) {
+        await sleep(80);
+        const res2 = await Promise.all(batch2.map((item) => playerInfo(item.p).then((info) => ({ ...info, team: item.team }))));
+        infos.push(...res2);
         setProgress(infos.length, all.length);
-        await sleep(300);
       }
 
-      setBody('<div class="fai-loading"><div class="fai-progress">Считаю карты 0/10…</div></div>');
       const mapsReady = await loadMaps(token, infos);
       if (!mapsReady) return;
 
