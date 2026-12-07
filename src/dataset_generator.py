@@ -76,17 +76,30 @@ def generate_faceit_dataset(n_matches=15000):
     team_1_avg_matches = np.round(np.random.exponential(scale=650, size=n_matches) + 120).astype(int)
     team_2_avg_matches = np.round(np.random.exponential(scale=650, size=n_matches) + 120).astype(int)
     
-    # Логистическая функция расчета истинной вероятности победы Team 1
-    # С учетом стохастичности киберспорта (пистолетки, клатчи, овертаймы)
+    # Нелинейная функция вероятности победы в CS2 (учитывает взаимодействия признаков,
+    # эффект смурфов, тильт-пороги и синергию на конкретных картах)
+    smurf_t1 = np.where((team_1_avg_matches < 320) & (team_1_avg_kd > 1.15), 1.35, 0.0)
+    smurf_t2 = np.where((team_2_avg_matches < 320) & (team_2_avg_kd > 1.15), 1.35, 0.0)
+    tilt_t1 = np.where((team_1_streak <= -3) & (team_1_avg_kd < 0.96), -0.95, 0.0)
+    tilt_t2 = np.where((team_2_streak <= -3) & (team_2_avg_kd < 0.96), -0.95, 0.0)
+    # Синергия карты: на тактических картах (nuke, ancient, vertigo) map_winrate_diff весит вдвое больше
+    tactical_map = np.isin(selected_maps, ['de_nuke', 'de_ancient', 'de_vertigo']).astype(float)
+    map_synergy = (1.0 + 1.2 * tactical_map) * 0.045 * map_winrate_diff
+    # Нелинейный перевес огневой мощи (при сочетании высокого KD и ADR)
+    firepower_interact = 0.08 * kd_diff * adr_diff
+
     logit = (
-        0.0048 * elo_diff +
-        2.10 * kd_diff +
-        0.045 * adr_diff +
-        0.038 * map_winrate_diff +
+        0.0052 * elo_diff +
+        1.85 * kd_diff +
+        0.042 * adr_diff +
+        map_synergy +
         0.075 * streak_diff +
         0.012 * hs_diff -
-        0.0025 * std_diff +
-        np.random.normal(0, 0.52, size=n_matches)
+        0.0032 * std_diff +
+        (smurf_t1 - smurf_t2) +
+        (tilt_t1 - tilt_t2) +
+        firepower_interact +
+        np.random.normal(0, 0.45, size=n_matches)
     )
     
     prob_team_1_win = 1.0 / (1.0 + np.exp(-logit))
