@@ -166,6 +166,16 @@ def run_ml_pipeline():
         y_preds[name] = pred
         y_probs[name] = prob
         
+    # Сохранение обученной модели CatBoost и списка признаков
+    models_dir = os.path.join(os.path.dirname(__file__), "..", "models")
+    os.makedirs(models_dir, exist_ok=True)
+    cb_model = models["CatBoost Classifier"]
+    cb_model.save_model(os.path.join(models_dir, "catboost_faceit.cbm"))
+    cb_model.save_model(os.path.join(models_dir, "catboost_faceit.json"), format="json")
+    with open(os.path.join(models_dir, "feature_columns.json"), "w", encoding="utf-8") as f:
+        json.dump(feature_cols, f, ensure_ascii=False, indent=2)
+    print(f"    Модель сохранена в: {models_dir}")
+
     # Сохранение результатов в файл метрик
     results_df = pd.DataFrame(results).T
     summary_csv = os.path.join(DATA_DIR, "metrics_summary.csv")
